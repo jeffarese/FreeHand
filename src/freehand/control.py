@@ -1049,9 +1049,10 @@ class Controller:
             e["note"] = ui.edit_summary(e)
         return {"edits": found}
 
-    def context_edit(self, n: int) -> dict[str, Any]:
-        """One edit, item by item: what it removed, wrote and changed, and what the model said before making it."""
-        found = contextlog.detail(self.dir, n)
+    def context_edit(self, n: int, full: bool = False) -> dict[str, Any]:
+        """One edit, item by item: what it removed, wrote and changed, and what the model said before making it.
+        Long cuts are folded unless *full*."""
+        found = contextlog.detail(self.dir, n, full)
         if found is None:
             raise ControlError("This conversation has no such context edit.")
         return {**found, "note": ui.edit_summary(found)}
