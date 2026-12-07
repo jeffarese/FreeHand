@@ -74,6 +74,11 @@ def test_the_line_about_an_edit_opens_the_drawer_on_what_it_changed(tmp_path, is
         assert page.eval("[...document.querySelectorAll('.edit-list button')].map((b) => "
                          "b.querySelector('.st').textContent + b.getAttribute('aria-current'))") == [
             "Edit 2false", "Edit 1true"]                                                      # newest first
+        page.eval("freehandLanguage('zh')")                                                   # the labels, not the diff
+        page.wait_for("document.querySelector('#drawer-tools [aria-pressed=true]').textContent === '编辑记录'")
+        assert "模型在编辑前说的话" in page.eval(drawer) and SAID in page.eval(drawer)
+        page.eval("freehandLanguage('en')")
+        page.wait_for("document.querySelector('#drawer-tools [aria-pressed=true]').textContent === 'Edits'")
         bars = page.eval("[...document.querySelectorAll('.edit-bars .strip')].map((s) => "
                          "[s.getBoundingClientRect().width, s.querySelector('i.mark').getBoundingClientRect().width])")
         assert bars[0][0] > bars[1][0] > 0 and min(bars[0][1], bars[1][1]) >= 4               # smaller, and seen
