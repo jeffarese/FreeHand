@@ -130,3 +130,20 @@ def test_the_same_words_with_another_field_changed_show_the_field(tmp_path):
         ["+", ' "status": "incomplete"'], [" ", "}"]]
     long = contextlog.text_diff({"role": "user", "content": "x" * 5000}, {"role": "user", "content": "y"})
     assert long[0][1].endswith("… +4,400 characters") and long[1] == ["+", "y"]
+
+
+def test_chat_completions_items_are_paired_by_tool_call_too(tmp_path):
+    d, trace = claude_session(tmp_path)
+    ask = {"role": "assistant", "content": None, "tool_calls": [
+        {"id": "c1", "type": "function", "function": {"name": "bash", "arguments": '{"command": "ls"}'}}]}
+    old = [{"role": "user", "content": "hi"}, ask, {"role": "tool", "tool_call_id": "c1", "content": "a\nb\nc"}]
+    new = old[:2] + [{"role": "tool", "tool_call_id": "c1", "content": "[cut]"}]
+    n = trace.request({"model": "m", "messages": old}, "messages", 1)
+    cut = {"name": "bash", "arguments": '{"command": "edit transcript.json"}'}
+    trace.response(n, True, output=[{"role": "assistant", "content": "Cutting the listing.", "tool_calls": [
+        {"id": "c2", "type": "function", "function": cut}]}])
+    trace.edit(1, "mid-turn", old, new)
+    found = contextlog.detail(d, 1)
+    assert [(i["op"], i["kind"]) for i in found["items"]] == [("kept", "user"), ("kept", "call"), ("changed", "result")]
+    assert found["items"][2]["lines"] == [["-", "a"], ["-", "b"], ["-", "c"], ["+", "[cut]"]]
+    assert (found["said"], found["commands"]) == ("Cutting the listing.", ["$ edit transcript.json"])
